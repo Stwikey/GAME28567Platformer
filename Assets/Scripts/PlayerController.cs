@@ -4,14 +4,26 @@ using System.Collections.Generic;
 
 public class PlayerController : MonoBehaviour
 {
-    public float speed = 5f;
-
+    public float maxSpeed = 5f;
     public Vector2 playerInput;
+    public Vector2 velocity;
     public Rigidbody2D rb2D;
     public Collider2D col;
     public List<Collider2D> colliders = new List<Collider2D>();
+    public float accelerationTime = 0.25f;
+    public float decelerationTime = 0.15f;
+    public float acceleration;
+    public float deceleration;
+
+    public float apexTime = 1f;
+    public float apexHeight = 5f;
+    public float gravity;
+    public float jumpVelocity;
+    public float terminalVelocity = -10f;
 
     public bool isLeft = true;
+
+    public bool isJumping = false;
 
     public enum FacingDirection
     {
@@ -22,6 +34,11 @@ public class PlayerController : MonoBehaviour
     {
         rb2D = GetComponent<Rigidbody2D>();
         col = GetComponent<Collider2D>();
+        gravity = -2*apexHeight/((apexTime)*(apexTime));
+        jumpVelocity = 2*apexHeight/apexTime;
+        acceleration = maxSpeed/accelerationTime;
+        deceleration = maxSpeed/decelerationTime;
+
 
     }
 
@@ -35,14 +52,16 @@ public class PlayerController : MonoBehaviour
 
         //player moving right
         if(Keyboard.current.rightArrowKey.isPressed){
-            playerInput = transform.right;
+            playerInput.x += 1;
         }
         //player moving left
         else if(Keyboard.current.leftArrowKey.isPressed){
-            playerInput = -transform.right;
-        }else{
-        //player is not moving
-            playerInput = Vector2.zero;
+            playerInput.x += -1;
+        }
+
+        //player is jumping
+        if(Keyboard.current.upArrowKey.isPressed && IsGrounded()){
+            isJumping = true;
         }
         MovementUpdate(playerInput);
 
@@ -52,13 +71,33 @@ public class PlayerController : MonoBehaviour
     private void MovementUpdate(Vector2 playerInput)
     {
         //move the player horizontally
-        /**transform.position += speed * (Vector3)playerInput * Time.deltaTime;
-        Debug.Log("Position: " + transform.position);
-        **/
-        
-        //move the player horizontally
-        rb2D.AddForce(speed * (Vector3)playerInput);
+        if(playerInput.x != 0){
+            velocity.x += acceleration * playerInput.x * Time.deltaTime;
+            velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
 
+        }else{
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, deceleration * Time.deltaTime);
+        }
+        //rb2D.AddForce(speed * (Vector3)playerInput);
+
+    }
+
+    private void FixedUpdate(){
+        //gravity
+        if(!IsGrounded()){
+            velocity.y += gravity * Time.fixedDeltaTime;
+            velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+        }else{
+            velocity.y = 0f;
+        }
+
+        if(isJumping){
+            velocity.y = jumpVelocity;
+            isJumping = false;
+        }
+
+        //player moves
+        rb2D.linearVelocity = velocity;
     }
 
     public bool IsWalking()
@@ -83,10 +122,10 @@ public class PlayerController : MonoBehaviour
     public FacingDirection GetFacingDirection()
     {
         //stores last direction of player
-        if((Vector3)playerInput == -transform.right){
+        if(playerInput.x == -1){
             isLeft = true;
         }
-        if ((Vector3)playerInput == transform.right){
+        if (playerInput.x == 1){
             isLeft = false;
         }
 
