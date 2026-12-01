@@ -22,8 +22,10 @@ public class PlayerController : MonoBehaviour
     public float terminalVelocity = -10f;
 
     public bool isLeft = true;
-
     public bool isJumping = false;
+
+    public float coyoteTime = 1f;
+    public float timer = 0f;
 
     public enum FacingDirection
     {
@@ -60,8 +62,9 @@ public class PlayerController : MonoBehaviour
         }
 
         //player is jumping
-        if(Keyboard.current.upArrowKey.isPressed && IsGrounded()){
+        if(Keyboard.current.upArrowKey.isPressed && (IsGrounded() || timer <= coyoteTime)){
             isJumping = true;
+            timer = 999f;
         }
         MovementUpdate(playerInput);
 
@@ -87,8 +90,10 @@ public class PlayerController : MonoBehaviour
         if(!IsGrounded()){
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+            timer += Time.fixedDeltaTime; //increase the time
         }else{
             velocity.y = 0f;
+            timer = 0;//reset the time if grounded
         }
 
         if(isJumping){
