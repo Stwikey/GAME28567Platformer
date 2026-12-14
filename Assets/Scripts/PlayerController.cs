@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
+using System;
+
 
 public class PlayerController : MonoBehaviour
 {
@@ -27,10 +29,21 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime = 1f;
     public float timer = 0f;
 
+    public Action OnStateChanged;
+    public CharacterState CurrentState { get; private set; }
+
+
+
     public enum FacingDirection
     {
         left, right
     }
+
+    public enum CharacterState
+    {
+        idle, walking, jumping, falling, dead
+    }
+
 
     void Start()
     {
@@ -40,12 +53,16 @@ public class PlayerController : MonoBehaviour
         jumpVelocity = 2*apexHeight/apexTime;
         acceleration = maxSpeed/accelerationTime;
         deceleration = maxSpeed/decelerationTime;
+        ChangeState(CharacterState.idle);
+
 
 
     }
 
     void Update()
     {
+        if (CurrentState == CharacterState.dead) return;
+
         playerInput = new Vector2();
 
         // The input from the player needs to be determined and
@@ -67,9 +84,21 @@ public class PlayerController : MonoBehaviour
             timer = 999f;
         }
         MovementUpdate(playerInput);
+        UpdateCharacterState();
+
 
 
     }
+
+    private void UpdateCharacterState()
+    {
+        if (!isJumping && IsGrounded())
+        {
+            if (velocity.x != 0) ChangeState(CharacterState.walking);
+            else ChangeState(CharacterState.idle);
+        }
+    }
+
 
     private void MovementUpdate(Vector2 playerInput)
     {
@@ -91,6 +120,12 @@ public class PlayerController : MonoBehaviour
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
             timer += Time.fixedDeltaTime; //increase the time
+
+            if (velocity.y > 0)
+                ChangeState(CharacterState.jumping);
+            else if (velocity.y < 0)
+                ChangeState(CharacterState.falling);
+
         }else{
             velocity.y = 0f;
             timer = 0;//reset the time if grounded
@@ -107,12 +142,10 @@ public class PlayerController : MonoBehaviour
 
     public bool IsWalking()
     {
-        //if the player isnt moving
-        if(playerInput == Vector2.zero){
-            return false;
-        }else{//if the player is moving
-            return true;
-        }
+        return CurrentState == CharacterState.walking;
+
+
+
     }
     public bool IsGrounded()
     {
@@ -141,4 +174,14 @@ public class PlayerController : MonoBehaviour
             return FacingDirection.right;
         }
     }
+    
+    private void ChangeState(CharacterState state)
+    {
+        if (CurrentState == state) return;
+
+        //print(Enum.GetName(typeof(CharacterState), state));
+        CurrentState = state;
+        OnStateChanged?.Invoke();
+    }
+
 }
