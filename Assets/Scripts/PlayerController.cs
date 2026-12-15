@@ -32,6 +32,22 @@ public class PlayerController : MonoBehaviour
     public Action OnStateChanged;
     public CharacterState CurrentState { get; private set; }
 
+    public bool isDashing;
+
+    public float dashSpeed = 5f;
+
+    public float dashTimer = 0.5f;
+    public float dashT = 0f;
+
+    public float cooldownTimer = 1f;
+    public float cooldownT;
+
+    public bool canDash = true;
+
+
+    Vector2 dashDirection;
+
+
 
 
     public enum FacingDirection
@@ -53,10 +69,8 @@ public class PlayerController : MonoBehaviour
         jumpVelocity = 2*apexHeight/apexTime;
         acceleration = maxSpeed/accelerationTime;
         deceleration = maxSpeed/decelerationTime;
+
         ChangeState(CharacterState.idle);
-
-
-
     }
 
     void Update()
@@ -83,6 +97,52 @@ public class PlayerController : MonoBehaviour
             isJumping = true;
             timer = 999f;
         }
+
+        //player is dashing left
+        if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.leftArrowKey.isPressed && canDash){
+            //set dash direction
+            dashDirection = new Vector2(-1, 0);
+
+            //player cannot dash again
+            canDash = false;
+
+            //player is currently dashing
+            isDashing = true;
+        }
+
+        //player is dashing right
+        if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.rightArrowKey.isPressed && canDash){
+            dashDirection = new Vector2(1, 0);
+            canDash = false;
+            isDashing = true;
+        }
+
+        //player is dashing right
+        if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.upArrowKey.isPressed && canDash){
+            dashDirection = new Vector2(0, 1);
+            canDash = false;
+            isDashing = true;
+        }
+
+        //player is dashing right
+        if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.downArrowKey.isPressed && canDash){
+            dashDirection = new Vector2(0, -1);
+            canDash = false;
+            isDashing = true;
+        }
+        
+        //dash cooldown timer
+        if(!canDash){
+            //increase the timer
+            cooldownT += Time.deltaTime;
+
+            //if the cooldown is over, players can dash again
+            if(cooldownT > cooldownTimer){
+                cooldownT = 0;
+                canDash = true;
+            }
+        }
+
         MovementUpdate(playerInput);
         UpdateCharacterState();
 
@@ -116,7 +176,7 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate(){
         //gravity
-        if(!IsGrounded()){
+        if(!IsGrounded() && !isDashing){
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
             timer += Time.fixedDeltaTime; //increase the time
@@ -136,8 +196,25 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
         }
 
+        if(isDashing){
+            //increase movemnet velocity
+            velocity = dashDirection * dashSpeed;
+
+            //increase the timer
+            dashT += Time.fixedDeltaTime;
+
+            //reached the timer
+            if(dashT > dashTimer){
+                dashT = 0;
+                isDashing = false;//turn off dashing
+            }
+        }
+
+
         //player moves
         rb2D.linearVelocity = velocity;
+
+        
     }
 
     public bool IsWalking()
