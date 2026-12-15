@@ -44,13 +44,17 @@ public class PlayerController : MonoBehaviour
 
     public bool canDash = true;
 
+    public float groundOffset;
+
 
     Vector2 dashDirection;
     public CompositeCollider2D groundCol;
     Vector2 groundEnd;
     public float groundDist = 1f;
     Vector2 start;
-    RaycastHit2D colliderRay;
+    RaycastHit2D leftGroundRay;
+    RaycastHit2D rightGroundRay;
+
 
     Vector2 wallStart;
     Vector2 wallEnd;
@@ -309,10 +313,23 @@ public class PlayerController : MonoBehaviour
         groundEnd = (Vector2)transform.position;
         groundEnd.y -= groundDist;
 
-        colliderRay = Physics2D.Linecast(start, groundEnd);
-        Debug.DrawLine(start, groundEnd, Color.red);
+        Vector2 startLeftGround = start;
+        startLeftGround.x -= groundOffset;
+        Vector2 startRightGround = start;
+        startRightGround.x += groundOffset;
+        Vector2 endLeftGround = groundEnd;
+        endLeftGround.x -= groundOffset;
+        Vector2 endRightGround = groundEnd;
+        endRightGround.x += groundOffset;
 
-        if(colliderRay.collider == groundCol){
+        leftGroundRay = Physics2D.Linecast(startLeftGround, endLeftGround);
+        rightGroundRay = Physics2D.Linecast(startRightGround, endRightGround);
+
+        Debug.DrawLine(startLeftGround, endLeftGround, Color.red);
+        Debug.DrawLine(startRightGround, endRightGround, Color.red);
+
+
+        if(leftGroundRay.collider == groundCol || rightGroundRay.collider == groundCol){
             return true;
         }else{
             return false;
