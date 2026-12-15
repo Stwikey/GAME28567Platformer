@@ -52,6 +52,21 @@ public class PlayerController : MonoBehaviour
     Vector2 start;
     RaycastHit2D colliderRay;
 
+    Vector2 wallStart;
+    Vector2 wallEnd;
+    public float playerOffset = 1f;
+    RaycastHit2D bottomwallRay;
+    RaycastHit2D topwallRay;
+    public float wallOffset = 1f;
+
+    public float topOffset;
+    public float bottomOffset;
+
+    public bool isWalljumping;
+    Vector2 wallJumpDirection;
+
+    public float walljumpboostX;
+    public float walljumpboostY;
 
 
 
@@ -151,6 +166,17 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        //player is wall jumping
+        if(Keyboard.current.upArrowKey.isPressed && Keyboard.current.rightArrowKey.isPressed){
+            wallJumpDirection = new Vector2(1f, 0f);
+            isWalljumping = true;
+        }
+
+        if(Keyboard.current.upArrowKey.isPressed && Keyboard.current.leftArrowKey.isPressed){
+            wallJumpDirection = new Vector2(-1f, 0f);
+            isWalljumping = true;
+        }
+
         MovementUpdate(playerInput);
         UpdateCharacterState();
 
@@ -218,6 +244,50 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        //creating the middle point of the start of the linecast
+        wallStart = (Vector2)transform.position;
+        wallStart.x += wallJumpDirection.x*playerOffset;
+        
+        //creating the middle point of the end of the linecast
+        wallEnd = (Vector2)transform.position;
+        wallEnd.x += wallJumpDirection.x*wallOffset;
+
+        //starting point of the top line
+        Vector2 wallStartTop = wallStart;
+        wallStartTop.y += topOffset;
+
+        //starting point of the bottom line
+        Vector2 wallStartBottom = wallStart;
+        wallStartBottom.y += bottomOffset;
+
+        //ending point of the top line
+        Vector2 wallEndTop = wallEnd;
+        wallEndTop.y += topOffset;
+
+        //ending point of the bottom line
+        Vector2 wallEndBottom = wallEnd;
+        wallEndBottom.y += bottomOffset;
+
+        //top line linecast
+        topwallRay = Physics2D.Linecast(wallStartTop, wallEndTop);
+
+        //bottom line linecast
+        bottomwallRay = Physics2D.Linecast(wallStartBottom, wallEndBottom);
+        
+        //drawing the lines
+        Debug.DrawLine(wallStartTop, wallEndTop, Color.blue);
+        Debug.DrawLine(wallStartBottom, wallEndBottom, Color.blue);
+
+        //checks if any of the linecasts hit a wall
+        if((topwallRay.collider == groundCol || bottomwallRay.collider == groundCol) && isWalljumping){
+            //boost the player
+            velocity.y = walljumpboostY;
+            velocity.x = walljumpboostX * -wallJumpDirection.x;
+            //set walljumping to be false
+            isWalljumping = false;
+        }else{
+            isWalljumping = false;
+        }
 
         //player moves
         rb2D.linearVelocity = velocity;
@@ -242,10 +312,7 @@ public class PlayerController : MonoBehaviour
         colliderRay = Physics2D.Linecast(start, groundEnd);
         Debug.DrawLine(start, groundEnd, Color.red);
 
-        Debug.Log(colliderRay.collider);
-
         if(colliderRay.collider == groundCol){
-            Debug.Log("yup");
             return true;
         }else{
             return false;
