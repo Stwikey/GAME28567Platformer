@@ -64,15 +64,20 @@ public class EnemyController : MonoBehaviour
             direction.x *= -1;
             //flip the player sprite visuals
             transform.Rotate(0f, 0f, 180f);
+            //reset enemy speed
             speedBoost = 1;
+            //reset enemy color
             bodyRenderer.color = Color.white;
 
         }else if(colliderRay.collider == playerCol){//checks if enemy sees the player
             //speed up the enemy
             speedBoost = 2f;
+            //turn the enemy red
             bodyRenderer.color = Color.red;
         }else{
+            //reset enemy speed
             speedBoost = 1;
+            //reset enemy color
             bodyRenderer.color = Color.white;
 
         }

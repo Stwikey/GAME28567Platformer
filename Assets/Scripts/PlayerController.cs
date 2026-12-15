@@ -46,6 +46,14 @@ public class PlayerController : MonoBehaviour
 
 
     Vector2 dashDirection;
+    public CompositeCollider2D groundCol;
+    Vector2 groundEnd;
+    public float groundDist = 1f;
+    Vector2 start;
+    RaycastHit2D colliderRay;
+
+
+
 
 
 
@@ -226,12 +234,25 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        //player is in the air
-        if(col.GetContacts(colliders) == 0){
-            return false;
-        }else{//player is touching the ground
+        start = (Vector2)transform.position;
+        start.y -= 0.65f;
+        groundEnd = (Vector2)transform.position;
+        groundEnd.y -= groundDist;
+
+        colliderRay = Physics2D.Linecast(start, groundEnd);
+        Debug.DrawLine(start, groundEnd, Color.red);
+
+        Debug.Log(colliderRay.collider);
+
+        if(colliderRay.collider == groundCol){
+            Debug.Log("yup");
             return true;
+        }else{
+            return false;
         }
+
+
+
     }
 
     public FacingDirection GetFacingDirection()
