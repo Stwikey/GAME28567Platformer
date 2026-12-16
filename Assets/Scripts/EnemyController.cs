@@ -3,24 +3,22 @@ using UnityEngine;
 public class EnemyController : MonoBehaviour
 {
 
+    //movement variables
     Vector2 velocity;
     Vector2 direction;
     public float speed;
+    public float speedBoost = 1;
     public Rigidbody2D rb2D;
+   
+    //linecast variables
     RaycastHit2D colliderRay;
-    RaycastHit2D playerRay;
-
     public CompositeCollider2D groundCol;
     public Collider2D playerCol;
-
     Vector2 start;
     Vector2 groundEnd;
-    Vector2 playerEnd;
-
     public float groundDist = 2f;
 
-    public float speedBoost = 1;
-    
+    //sprite
     public SpriteRenderer bodyRenderer;
 
 

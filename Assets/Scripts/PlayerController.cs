@@ -6,76 +6,69 @@ using System;
 
 public class PlayerController : MonoBehaviour
 {
-    public float maxSpeed = 5f;
-    public Vector2 playerInput;
-    public Vector2 velocity;
+    //component variable
     public Rigidbody2D rb2D;
     public Collider2D col;
-    public List<Collider2D> colliders = new List<Collider2D>();
+
+    //movement variables
     public float accelerationTime = 0.25f;
     public float decelerationTime = 0.15f;
     public float acceleration;
     public float deceleration;
+    public float maxSpeed = 5f;
+    public Vector2 playerInput;
+    public Vector2 velocity;
 
+    //jumping variables
     public float apexTime = 1f;
     public float apexHeight = 5f;
     public float gravity;
     public float jumpVelocity;
     public float terminalVelocity = -10f;
 
-    public bool isLeft = true;
-    public bool isJumping = false;
-
     public float coyoteTime = 1f;
     public float timer = 0f;
 
+
+    //visual variables
+    public bool isLeft = true;
+    public bool isJumping = false;
     public Action OnStateChanged;
     public CharacterState CurrentState { get; private set; }
 
+    //dashing variables
     public bool isDashing;
-
     public float dashSpeed = 5f;
-
     public float dashTimer = 0.5f;
     public float dashT = 0f;
-
     public float cooldownTimer = 1f;
     public float cooldownT;
-
     public bool canDash = true;
-
-    public float groundOffset;
-
-
     Vector2 dashDirection;
+
+    //ground check variables
+    public float groundOffset;
     public CompositeCollider2D groundCol;
     Vector2 groundEnd;
     public float groundDist = 1f;
     Vector2 start;
     RaycastHit2D leftGroundRay;
     RaycastHit2D rightGroundRay;
+    public float offset = 0.65f;
 
-
+    //linecast wall jumping variables
     Vector2 wallStart;
     Vector2 wallEnd;
     public float playerOffset = 1f;
     RaycastHit2D bottomwallRay;
     RaycastHit2D topwallRay;
     public float wallOffset = 1f;
-
     public float topOffset;
     public float bottomOffset;
-
     public bool isWalljumping;
     Vector2 wallJumpDirection;
-
     public float walljumpboostX;
     public float walljumpboostY;
-
-
-
-
-
 
     public enum FacingDirection
     {
@@ -96,7 +89,6 @@ public class PlayerController : MonoBehaviour
         jumpVelocity = 2*apexHeight/apexTime;
         acceleration = maxSpeed/accelerationTime;
         deceleration = maxSpeed/decelerationTime;
-
         ChangeState(CharacterState.idle);
     }
 
@@ -105,10 +97,6 @@ public class PlayerController : MonoBehaviour
         if (CurrentState == CharacterState.dead) return;
 
         playerInput = new Vector2();
-
-        // The input from the player needs to be determined and
-        // then passed in the to the MovementUpdate which should
-        // manage the actual movement of the character.
 
         //player moving right
         if(Keyboard.current.rightArrowKey.isPressed){
@@ -139,20 +127,23 @@ public class PlayerController : MonoBehaviour
 
         //player is dashing right
         if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.rightArrowKey.isPressed && canDash){
+            //set dash direction
             dashDirection = new Vector2(1, 0);
             canDash = false;
             isDashing = true;
         }
 
-        //player is dashing right
+        //player is dashing up
         if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.upArrowKey.isPressed && canDash){
+            //set dash direction
             dashDirection = new Vector2(0, 1);
             canDash = false;
             isDashing = true;
         }
 
-        //player is dashing right
+        //player is dashing down
         if(Keyboard.current.spaceKey.wasPressedThisFrame && Keyboard.current.downArrowKey.isPressed && canDash){
+            //set dash direction
             dashDirection = new Vector2(0, -1);
             canDash = false;
             isDashing = true;
@@ -181,6 +172,7 @@ public class PlayerController : MonoBehaviour
             isWalljumping = true;
         }
 
+        //update player movement
         MovementUpdate(playerInput);
         UpdateCharacterState();
 
@@ -205,7 +197,7 @@ public class PlayerController : MonoBehaviour
             velocity.x += acceleration * playerInput.x * Time.deltaTime;
             velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
 
-        }else{
+        }else{//decelerate the player
             velocity.x = Mathf.MoveTowards(velocity.x, 0, deceleration * Time.deltaTime);
         }
         //rb2D.AddForce(speed * (Vector3)playerInput);
@@ -226,14 +218,16 @@ public class PlayerController : MonoBehaviour
 
         }else{
             velocity.y = 0f;
-            timer = 0;//reset the time if grounded
+            timer = 0;//reset the coyote time if grounded
         }
 
+        //player is jumping
         if(isJumping){
-            velocity.y = jumpVelocity;
+            velocity.y = jumpVelocity;//make the player go up
             isJumping = false;
         }
 
+        //player is dashing
         if(isDashing){
             //increase movemnet velocity
             velocity = dashDirection * dashSpeed;
@@ -308,11 +302,13 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
+        
         start = (Vector2)transform.position;
-        start.y -= 0.65f;
+        start.y -= offset;
         groundEnd = (Vector2)transform.position;
         groundEnd.y -= groundDist;
 
+        //creating points for the two linecasts
         Vector2 startLeftGround = start;
         startLeftGround.x -= groundOffset;
         Vector2 startRightGround = start;
@@ -322,13 +318,16 @@ public class PlayerController : MonoBehaviour
         Vector2 endRightGround = groundEnd;
         endRightGround.x += groundOffset;
 
+        //left linecast
         leftGroundRay = Physics2D.Linecast(startLeftGround, endLeftGround);
+        //right linecast
         rightGroundRay = Physics2D.Linecast(startRightGround, endRightGround);
 
+        //drawing linecasts for debugging
         Debug.DrawLine(startLeftGround, endLeftGround, Color.red);
         Debug.DrawLine(startRightGround, endRightGround, Color.red);
 
-
+        //checks if player is touching ground
         if(leftGroundRay.collider == groundCol || rightGroundRay.collider == groundCol){
             return true;
         }else{
